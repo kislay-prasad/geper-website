@@ -29,6 +29,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Notify IndexNow about changed public pages
+        if: github.event_name == 'push'
+        run: node scripts/submit-indexnow.mjs
 
   # Informational only (not required to merge, so a new advisory can never block an emergency fix).
   audit:
