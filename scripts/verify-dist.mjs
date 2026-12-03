@@ -142,7 +142,7 @@ if (!existsSync(headersFile) || !/Content-Security-Policy:/.test(readFileSync(he
   failures.push('dist/_headers missing or has no Content-Security-Policy (scripts/gen-headers.mjs must run first)');
 }
 const generatedHeaders = existsSync(headersFile) ? readFileSync(headersFile, 'utf8') : '';
-if (!/^\/sitemap\\.xml\\n  Content-Type: application\\/xml; charset=utf-8$/m.test(generatedHeaders)) {
+if (!generatedHeaders.includes('/sitemap.xml\n  Content-Type: application/xml; charset=utf-8')) {
   failures.push('dist/_headers must explicitly serve /sitemap.xml as application/xml; charset=utf-8');
 }
 
