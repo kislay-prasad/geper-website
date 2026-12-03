@@ -6,7 +6,7 @@ export const home = {
   eyebrow: 'Computational genomics',
   headline: 'Building the Future of Genomic Intelligence.',
   explanation:
-    'GEPER develops computational systems for interpreting genomic variation, combining genomics, computational biology and artificial intelligence so that biological data becomes understandable, evidence-backed insight for the people who need it.',
+    'GEPER develops computational genomics systems that combine genomics, computational biology and artificial intelligence to make complex biological data more understandable. Our work is intended to support clinical and diagnostic organisations working with genomic variation, alongside research institutions and biotechnology teams exploring biological discovery.',
   /* The hero visual: how intelligence, biology and people relate in GEPER's work. */
   triad: [
     { id: 'nature', label: 'Biological systems', note: 'Sequence, variation, molecular context' },
@@ -56,7 +56,7 @@ export type TechLayer = {
 export const technology = {
   eyebrow: 'Technology',
   headline: 'What happens to biological data inside GEPER.',
-  lead: 'One idea organises the system: biological data becomes useful when it is represented well, modelled carefully and interpreted against evidence. Five stages carry data from sequence to a readable result.',
+  lead: 'One idea organises the system: biological data becomes useful when it is represented well, modelled carefully and interpreted against evidence. Across computational genomics and genomic variant analysis, five stages carry data from sequence to a readable result.',
   layers: [
     {
       id: 'data',
@@ -127,7 +127,7 @@ export type ResearchStage = {
 export const research = {
   eyebrow: 'Research',
   headline: 'Where Biology Meets Computation.',
-  lead: 'Research at GEPER focuses on how biological variation can be represented, modelled and interpreted computationally.',
+  lead: 'Research at GEPER explores computational genomics, AI in biology and how genomic variation can be represented, modelled and interpreted computationally. These directions are relevant to genomics research, biotechnology and the longer-term development of clinical interpretation tools.',
   /** The four-stage explainer. Each stage is one idea, stated once. */
   pipeline: [
     {
