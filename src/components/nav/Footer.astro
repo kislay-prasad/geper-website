@@ -30,6 +30,12 @@ import Icon from '@/components/ui/Icon.astro';
     <div class="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <p class="text-meta text-ink-muted">
         © {site.copyrightYear} {site.legalName}
+        {site.gtmId && (
+          <>
+            <span aria-hidden="true"> · </span>
+            <button type="button" data-consent-open class="rounded-sm underline underline-offset-2 transition-colors duration-150 hover:text-accent">Analytics settings</button>
+          </>
+        )}
       </p>
 
       <ul class="-mr-2 flex items-center">

@@ -1,0 +1,123 @@
+---
+/**
+ * Analytics choice. Shown only when Google Tag Manager is configured (site.gtmId) and the visitor has not
+ * chosen yet. Both buttons look and weigh the same, nothing is pre-selected, and not choosing is the same
+ * as refusing.
+ *
+ * Nothing from Google is loaded, and no request is made to Google, until the visitor accepts. The loader
+ * (src/data/gtm.ts) runs only from the Accept button, or on a later visit by someone who already accepted.
+ *
+ * The page works without JavaScript: the banner stays hidden and nothing is measured.
+ */
+import { site } from '@/data/site';
+---
+{site.gtmId && (
+  <section id="consent-banner" class="consent" role="region" aria-labelledby="consent-title" data-gtm={site.gtmId} hidden tabindex="-1">
+    <h2 id="consent-title" class="consent-title">Analytics</h2>
+    <p class="consent-text">
+      We would like to use Google Analytics to see how this website is used. If you accept, the site loads Google Tag
+      Manager and Analytics, which set cookies and send usage data to Google. If you reject or do not choose, nothing is
+      loaded from Google. You can change your choice at any time from the footer.{' '}
+      <a href="/privacy" class="consent-link">Privacy notice</a>
+    </p>
+    <div class="consent-actions">
+      <button type="button" class="consent-btn" data-consent-reject>Reject</button>
+      <button type="button" class="consent-btn" data-consent-accept>Accept analytics</button>
+    </div>
+  </section>
+)}
+
+<script>
+  import { loadTagManager, denyAnalytics } from '@/data/gtm';
+  import { readChoice, writeChoice, expireGaCookies, type Choice } from './consent';
+
+  const banner = document.getElementById('consent-banner');
+  if (banner) {
+    const gtmId = banner.dataset.gtm ?? '';
+    const w = window as unknown as { dataLayer?: unknown[]; __geperGtm?: string };
+
+    const show = (moveFocus: boolean) => {
+      banner.hidden = false;
+      if (moveFocus) banner.focus();
+    };
+    const hide = () => { banner.hidden = true; };
+
+    const apply = (choice: Choice) => {
+      writeChoice(window.localStorage, choice);
+      if (choice === 'granted') {
+        loadTagManager(w, document, gtmId);
+        hide();
+        return;
+      }
+      // Rejecting: stay off. If the container was loaded earlier on this page (they accepted, then changed
+      // their mind), switch analytics off, remove its cookies and reload so nothing from Google remains.
+      const wasLoaded = Boolean(w.__geperGtm);
+      if (wasLoaded) denyAnalytics(w);
+      for (const cookie of expireGaCookies(document.cookie, location.hostname)) document.cookie = cookie;
+      hide();
+      if (wasLoaded) location.reload();
+    };
+
+    banner.querySelector('[data-consent-accept]')?.addEventListener('click', () => apply('granted'));
+    banner.querySelector('[data-consent-reject]')?.addEventListener('click', () => apply('denied'));
+    document.querySelectorAll('[data-consent-open]').forEach((el) => el.addEventListener('click', () => show(true)));
+
+    const saved = readChoice(window.localStorage);
+    if (saved === 'granted') loadTagManager(w, document, gtmId);
+    else if (saved === null) show(false);
+  }
+</script>
+
+<style>
+  .consent {
+    position: fixed;
+    z-index: 55; /* above the header (50), below SOMA (60) */
+    left: max(1rem, env(safe-area-inset-left));
+    right: max(1rem, env(safe-area-inset-right));
+    /* Phones: sit above SOMA's launcher in the bottom-right corner instead of covering it. */
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    padding: 1rem 1.125rem;
+    background: var(--color-bg-raised);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    box-shadow: 0 6px 24px rgb(23 22 26 / 0.14);
+  }
+  .consent[hidden] { display: none; }
+  .consent:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .consent-title {
+    margin: 0 0 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent-text);
+  }
+  .consent-text { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-ink-2); }
+  .consent-link { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .consent-link:hover { color: var(--color-ink); }
+  .consent-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.875rem; }
+  .consent-btn {
+    flex: 1 1 8rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 150ms, color 150ms;
+  }
+  .consent-btn:hover { border-color: var(--color-accent-text); color: var(--color-accent-text); }
+  .consent-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  @media (min-width: 768px) {
+    .consent { right: auto; bottom: max(1.25rem, env(safe-area-inset-bottom)); width: 26rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .consent:not([hidden]) { animation: consent-in 180ms ease-out; }
+  }
+  @keyframes consent-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>

@@ -142,8 +142,73 @@ if (!existsSync(headersFile) || !/Content-Security-Policy:/.test(readFileSync(he
   failures.push('dist/_headers missing or has no Content-Security-Policy (scripts/gen-headers.mjs must run first)');
 }
 
+/* 6 ─ Analytics: Google Tag Manager is loaded only after a visitor accepts, so NO page may mention Google.
+   Guards against a Google script or address in any page (a request before consent), a second or direct
+   gtag.js, a loader that is not in exactly one bundled file, a missing banner, and a CSP that would block
+   (or over-allow) Google once a visitor has accepted. All or none: banner and loader on every page, or neither. */
+{
+  const GTM_ATTR = /id="consent-banner"[^>]*\bdata-gtm="(GTM-[A-Z0-9]{4,10})"/;
+  const withBanner = [];
+  for (const f of html) {
+    const s = readFileSync(f, 'utf8');
+    if (/googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|gtag\(|dataLayer/i.test(s)) {
+      fail(f, 'the page mentions Google Tag Manager/Analytics; nothing from Google may be in a page before the visitor accepts');
+    }
+    if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']*google/i.test(s)) fail(f, 'a Google script is loaded directly from a <script src>');
+    if (/<noscript>[\s\S]*googletagmanager/i.test(s)) fail(f, 'Tag Manager <noscript> iframe must not be used (it would measure visitors who cannot consent)');
+    if (GTM_ATTR.test(s)) withBanner.push(f);
+    else if (/id="consent-banner"/.test(s)) fail(f, 'consent banner has no valid data-gtm container ID');
+  }
+  if (withBanner.length && withBanner.length !== html.length) {
+    failures.push(`the consent banner is on ${withBanner.length} of ${html.length} pages; it must be on all of them or none`);
+  }
+  // The privacy notice must match the behaviour: no invented Google location or retention period, and a pointer to Google's own pages.
+  if (withBanner.length) {
+    const priv = html.find((f) => /(^|[\\/])privacy\.html$/.test(f));
+    if (!priv) failures.push('privacy.html not built');
+    else {
+      const t = readFileSync(priv, 'utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      if (!/Nothing is loaded from Google/.test(t)) fail(priv, 'privacy notice must say nothing is loaded from Google until the visitor accepts');
+      if (!/https:\/\/support\.google\.com\/analytics\/answer\/7667196/.test(readFileSync(priv, 'utf8'))) fail(priv, 'privacy notice must link to Google Analytics data retention');
+      if (!/Cloudflare Turnstile, the check that a submission comes from a person, stores a small entry in your browser/.test(t)) fail(priv, 'privacy notice must disclose the local-storage entry Cloudflare Turnstile stores on the contact page');
+      if (/outside India|\bdata cent(er|re)s?\b/i.test(t)) fail(priv, 'privacy notice states a Google data location that has not been verified');
+    }
+  }
+  // The loader lives in exactly one bundled script, and sets every consent type to denied before loading.
+  const jsFiles = files.filter((f) => extname(f) === '.js');
+  const loaderFiles = jsFiles.filter((f) => readFileSync(f, 'utf8').includes('googletagmanager.com/gtm.js'));
+  if (withBanner.length) {
+    if (loaderFiles.length !== 1) failures.push(`the Tag Manager loader must be in exactly one bundled script (found ${loaderFiles.length})`);
+    for (const f of loaderFiles) {
+      const js = readFileSync(f, 'utf8');
+      const Q = "[\"'`]"; // the minifier writes strings with backticks, quotes or double quotes
+      // Inspect the consent *default* object itself (not just any "denied" in the file): all four signals denied.
+      const def = new RegExp(Q + "consent" + Q + ",\\s*" + Q + "default" + Q + ",\\s*\\{([^}]*)\\}").exec(js)?.[1] ?? '';
+      for (const key of ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage']) {
+        if (!new RegExp(key + ":\\s*" + Q + "denied" + Q).test(def)) fail(f, `the loader's consent default must set ${key} to denied`);
+      }
+      if (/ad_(storage|user_data|personalization):\s*["'`]granted["'`]/.test(js)) fail(f, 'the loader must never grant advertising signals');
+      if (/gtag\/js\?id=/.test(js)) fail(f, 'gtag.js must not be loaded directly; GA4 is configured inside the container');
+    }
+  } else if (loaderFiles.length) {
+    failures.push('a bundled script contains the Tag Manager loader but no page has the consent banner');
+  }
+  if (existsSync(headersFile)) {
+    const csp = /Content-Security-Policy: (.*)/.exec(readFileSync(headersFile, 'utf8'))?.[1] ?? '';
+    const has = (directive, origin) => new RegExp(`(?:^|; )${directive}[^;]*${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(csp);
+    if (withBanner.length) {
+      if (!has('script-src', 'https://www.googletagmanager.com')) failures.push('CSP script-src does not allow https://www.googletagmanager.com');
+      if (!has('connect-src', 'https://*.google-analytics.com')) failures.push('CSP connect-src does not allow GA4 reporting');
+      if (/script-src[^;]*'unsafe-inline'/.test(csp) || /script-src[^;]*'unsafe-eval'/.test(csp)) failures.push("CSP script-src must not contain 'unsafe-inline' or 'unsafe-eval'");
+      if (/(doubleclick\.net|googleadservices|googlesyndication)/.test(csp)) failures.push('CSP allows Google advertising origins; GEPER runs no ads');
+    } else if (/googletagmanager|google-analytics/.test(csp)) {
+      failures.push('CSP allows Google analytics origins although Tag Manager is not used');
+    }
+  }
+}
+
 if (failures.length) {
   console.error(`\nverify-dist: ${failures.length} problem(s)\n` + failures.map((x) => '  ✗ ' + x).join('\n') + '\n');
   process.exit(1);
 }
-console.log(`verify-dist: OK — ${html.length} pages, ${files.length} files, no Stitch remnants, no forbidden claims, no broken links, canonical URLs and headers in place.`);
+console.log(`verify-dist: OK — ${html.length} pages, ${files.length} files, no Stitch remnants, no forbidden claims, no broken links, canonical URLs, analytics and headers in place.`);
