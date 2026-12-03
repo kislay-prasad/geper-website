@@ -46,4 +46,6 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: npm audit --omit=dev --audit-level=high
-      - run: npm audit signatures
+      # Retries ONLY known transient npm-registry errors (e.g. the registry answering "OK" instead of JSON).
+      # A real signature/integrity failure, or any unrecognised error, fails immediately. See the script header.
+      - run: node --no-warnings scripts/audit-signatures.ts

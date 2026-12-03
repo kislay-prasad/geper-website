@@ -71,6 +71,17 @@ exactly one bundled script, if its consent default does not deny all four signal
 is missing from a page, or if the CSP does not match. Cloudflare Web Analytics (`PUBLIC_ANALYTICS_SRC` / the edge setting) is
 separate and cookieless.
 
+## CI notes
+
+- **Branch previews.** Workers Builds runs `wrangler preview` for every non-`main` branch, which needs the `previews` block in
+  `wrangler.jsonc`. A Preview inherits nothing from production: it gets only placeholder variables and no secrets (so the contact
+  endpoint answers 503 there), and with `workers_dev` and `preview_urls` off it has no public URL. Without that block every
+  branch build failed at the deploy step, and because a new branch's first build is posted on the commit it started from, it
+  could paint an already-deployed `main` commit red. Production builds (`npx wrangler deploy`) are unaffected.
+- **`audit` job.** `scripts/audit-signatures.ts` runs `npm audit signatures` and retries only known transient npm-registry errors
+  (for example the registry answering `OK` instead of JSON). A genuine signature or integrity failure, or any unrecognised error,
+  fails immediately, and a transient error that persists through every attempt still fails the job.
+
 ## Contact backend (Cloudflare Worker + Static Assets + Resend + Turnstile)
 
 `worker/index.ts` routes `POST /api/contact` to `worker/contact.ts`, which checks Turnstile and emails enquiries via Resend.
