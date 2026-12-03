@@ -20,5 +20,15 @@
   // Workers Logs: keeps console output and errors from /api/* so failures can be diagnosed.
   "observability": {
     "enabled": true
+  },
+  // Branch builds in Workers Builds run `wrangler preview`, which needs this block. A Preview inherits nothing
+  // from production, so it gets only these placeholder values and NO secrets: it cannot send email, and the
+  // contact endpoint fails closed (503) because there is no Resend key or Turnstile secret. With workers_dev and
+  // preview_urls off above, and no preview custom domain, a Preview has no public URL at all.
+  "previews": {
+    "vars": {
+      "CONTACT_FROM": "GEPER Preview <preview-disabled@example.invalid>",
+      "CONTACT_TO": "preview-disabled@example.invalid"
+    }
   }
 }
