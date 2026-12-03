@@ -20,7 +20,7 @@ if (!before || /^0+$/.test(before)) {
   changed = Object.values(pages);
 } else {
   const files = execFileSync('git', ['diff', '--name-only', before, current], { encoding: 'utf8' })
-    .split(/\\r?\\n/).filter(Boolean);
+    .split(String.fromCharCode(10)).filter(Boolean);
   const allPagesChanged = files.some((file) =>
     file.startsWith('src/layouts/') ||
     file.startsWith('src/components/') ||
