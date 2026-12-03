@@ -141,6 +141,10 @@ const headersFile = join(DIST, '_headers');
 if (!existsSync(headersFile) || !/Content-Security-Policy:/.test(readFileSync(headersFile, 'utf8'))) {
   failures.push('dist/_headers missing or has no Content-Security-Policy (scripts/gen-headers.mjs must run first)');
 }
+const generatedHeaders = existsSync(headersFile) ? readFileSync(headersFile, 'utf8') : '';
+if (!generatedHeaders.includes('/sitemap.xml\n  Content-Type: application/xml; charset=utf-8')) {
+  failures.push('dist/_headers must explicitly serve /sitemap.xml as application/xml; charset=utf-8');
+}
 
 /* 6 ─ Analytics: Google Tag Manager is loaded only after a visitor accepts, so NO page may mention Google.
    Guards against a Google script or address in any page (a request before consent), a second or direct
