@@ -162,6 +162,18 @@ if (!existsSync(headersFile) || !/Content-Security-Policy:/.test(readFileSync(he
   if (withBanner.length && withBanner.length !== html.length) {
     failures.push(`the consent banner is on ${withBanner.length} of ${html.length} pages; it must be on all of them or none`);
   }
+  // The privacy notice must match the behaviour: no invented Google location or retention period, and a pointer to Google's own pages.
+  if (withBanner.length) {
+    const priv = html.find((f) => /(^|[\\/])privacy\.html$/.test(f));
+    if (!priv) failures.push('privacy.html not built');
+    else {
+      const t = readFileSync(priv, 'utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      if (!/Nothing is loaded from Google/.test(t)) fail(priv, 'privacy notice must say nothing is loaded from Google until the visitor accepts');
+      if (!/https:\/\/support\.google\.com\/analytics\/answer\/7667196/.test(readFileSync(priv, 'utf8'))) fail(priv, 'privacy notice must link to Google Analytics data retention');
+      if (!/Cloudflare Turnstile, the check that a submission comes from a person, stores a small entry in your browser/.test(t)) fail(priv, 'privacy notice must disclose the local-storage entry Cloudflare Turnstile stores on the contact page');
+      if (/outside India|\bdata cent(er|re)s?\b/i.test(t)) fail(priv, 'privacy notice states a Google data location that has not been verified');
+    }
+  }
   // The loader lives in exactly one bundled script, and sets every consent type to denied before loading.
   const jsFiles = files.filter((f) => extname(f) === '.js');
   const loaderFiles = jsFiles.filter((f) => readFileSync(f, 'utf8').includes('googletagmanager.com/gtm.js'));
