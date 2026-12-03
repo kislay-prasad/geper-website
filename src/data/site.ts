@@ -1,3 +1,4 @@
+import { DEFAULT_GTM_ID, normaliseGtmId } from '@/data/gtm';
 export type Status = 'in-development' | 'planned' | 'active' | 'out-of-scope';
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -24,11 +25,14 @@ export const site = {
   contactEmail: import.meta.env.PUBLIC_CONTACT_EMAIL || 'contact@geper.in',
   contactEndpoint: import.meta.env.PUBLIC_CONTACT_ENDPOINT || '/api/contact',
   analyticsSrc: import.meta.env.PUBLIC_ANALYTICS_SRC || '',
+  /* Google Tag Manager container (public). Unset uses the production container; set PUBLIC_GTM_ID to an
+     empty string to switch Tag Manager, the consent banner and the footer link off. */
+  gtmId: import.meta.env.PUBLIC_GTM_ID === undefined ? DEFAULT_GTM_ID : normaliseGtmId(import.meta.env.PUBLIC_GTM_ID),
   founded: '2026',
   copyrightYear: new Date().getFullYear(),
   /* Publication date of each legal page, shown to visitors. Bump the matching
      date whenever that page's wording changes: a stale date is worse than none. */
-  privacyUpdated: import.meta.env.PUBLIC_PRIVACY_UPDATED || '2026-11-25',
+  privacyUpdated: import.meta.env.PUBLIC_PRIVACY_UPDATED || '2026-12-03',
   termsUpdated: import.meta.env.PUBLIC_TERMS_UPDATED || '2026-09-01',
   /* Public Turnstile site key (safe to publish). The matching secret lives only
      in the Worker as TURNSTILE_SECRET_KEY. Empty disables the widget. */

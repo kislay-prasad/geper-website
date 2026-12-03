@@ -35,6 +35,7 @@ Pages are built as files (`about.html`) and served without the extension; canoni
 | `PUBLIC_TURNSTILE_SITE_KEY` | optional | Public Turnstile key. Default is the production key in `src/data/site.ts`; empty hides the widget |
 | `PUBLIC_PRIVACY_UPDATED` / `PUBLIC_TERMS_UPDATED` | optional | "Last updated" dates on the legal pages (defaults in `src/data/site.ts`) |
 | `PUBLIC_ANALYTICS_SRC` | optional | Script URL injected in `<head>`. Empty → no analytics. Its origin is added to the CSP automatically |
+| `PUBLIC_GTM_ID` | optional | Google Tag Manager container. Unset → the production container (`GTM-NZRX7Z8H`); empty string → Tag Manager, the consent banner and the footer link are all off. See *Analytics (Tag Manager)* below |
 
 Values are read at build time.
 
@@ -48,6 +49,27 @@ HSTS, a Content-Security-Policy whose `script-src` lists a SHA-256 hash for each
 Worker (`/api/*`) set their own headers in `worker/contact.ts`.
 
 HTTP → HTTPS redirection is the Cloudflare zone setting "Always Use HTTPS" (on).
+
+## Analytics (Tag Manager)
+
+Google Tag Manager is loaded **only after a visitor accepts analytics**. Until then no page contains a Google script or
+address, and the browser makes no request to Google. A small banner (`src/components/consent/`) asks once; the choice is kept
+in `localStorage` (`geper-consent`). Accept calls `loadTagManager()` (`src/data/gtm.ts`), which sets every consent type to
+denied, grants analytics storage only (never advertising signals) and loads the container once. A later visit by someone who
+accepted loads it after the page. Reject, or no choice, keeps analytics off; "Analytics settings" in the footer reopens the
+choice, and withdrawing deletes `_ga*` cookies (and reloads the page if the container was already loaded on it).
+
+GA4 is configured **inside the container** (a Google tag with the measurement ID), and nothing in this repo loads `gtag.js`
+directly, so page views are counted once. The container ID is public: `PUBLIC_GTM_ID` overrides it, and an empty value switches
+Tag Manager, the banner and the footer link off entirely.
+
+The CSP (`scripts/gen-headers.mjs`) already allows only `googletagmanager.com` for scripts and the GA4 reporting origins for
+`connect-src`/`img-src`, for the moment a visitor accepts. Custom HTML tags, ad pixels and other third-party tags added to the
+container are **blocked** until that list is changed on purpose, and Tag Assistant's preview mode may be partly blocked (use GA4
+Realtime/DebugView instead). `scripts/verify-dist.mjs` fails the build if any page mentions Google, if the loader is not in
+exactly one bundled script, if its consent default does not deny all four signals, if gtag.js is loaded directly, if the banner
+is missing from a page, or if the CSP does not match. Cloudflare Web Analytics (`PUBLIC_ANALYTICS_SRC` / the edge setting) is
+separate and cookieless.
 
 ## Contact backend (Cloudflare Worker + Static Assets + Resend + Turnstile)
 
