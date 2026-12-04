@@ -32,6 +32,8 @@ import { somaMarkImg } from './soma-mark.ts';
 </div>
 
 <script>
+  import { playActivation } from './soma-activation.ts';
+
   const wrap = document.querySelector<HTMLElement>('[data-soma]');
   const launcher = wrap?.querySelector<HTMLButtonElement>('[data-soma-launcher]');
   const status = wrap?.querySelector<HTMLElement>('[data-soma-status]');
@@ -50,13 +52,21 @@ import { somaMarkImg } from './soma-mark.ts';
     }
 
     launcher.addEventListener('click', async () => {
+      // The activation sequence is already running: a second click must not start another or open twice.
+      if (launcher.dataset.activating === 'true') return;
       launcher.setAttribute('aria-busy', 'true');
+      // Decoration only (null with reduced motion). It starts now and runs beside loading, never in front of it.
+      const activation = playActivation(launcher);
+      if (activation && status) status.textContent = 'Opening SOMA…';
       try {
         const panel = await load();
+        panel.warmSoma(launcher); // builds the notebook and starts its opening video while the sequence plays
+        await activation?.untilOpen; // about one second; at once with reduced motion
         panel.openSoma(launcher);
         if (status) status.textContent = '';
       } catch {
         loading = null; // allow a retry
+        activation?.cancel();
         if (status) status.textContent = 'SOMA could not load. Please try again.';
       } finally {
         launcher.removeAttribute('aria-busy');
@@ -149,6 +159,27 @@ import { somaMarkImg } from './soma-mark.ts';
       0 8px 22px rgb(0 0 0 / 0.38);
   }
   .soma-launcher:active { transform: scale(0.97); }
+
+  /* Activation sequence (soma-activation.ts): the button compresses, then glows cyan until the notebook opens.
+     It is lifted above the overlay (55) so the effect leaves from a crisp button. */
+  .soma-launcher[data-activating="true"] {
+    z-index: 56;
+    pointer-events: none;
+    animation: soma-act-press 220ms var(--ease-out-quart) both;
+    box-shadow:
+      0 0 0 1px rgb(120 225 255 / 0.95),
+      0 0 30px rgb(70 200 255 / 0.85),
+      0 0 64px rgb(40 140 255 / 0.5),
+      0 8px 22px rgb(0 0 0 / 0.38);
+  }
+  .soma-launcher[data-activating="true"] .soma-launcher__mark {
+    filter: drop-shadow(0 0 7px rgb(90 220 255 / 0.95)) brightness(1.35);
+  }
+  @keyframes soma-act-press {
+    0% { transform: scale(1); }
+    45% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
   .soma-launcher:focus-visible {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 4px;
@@ -207,4 +238,128 @@ import { somaMarkImg } from './soma-mark.ts';
   }
 
   @media print { .soma-launch { display: none; } }
+</style>
+
+<style is:global>
+  /* SOMA activation sequence (soma-activation.ts). Every piece is a plain element moved with transform and
+     opacity only. Timings are milliseconds from the click and match TIMING in soma-activation.ts.
+     Nothing starts until the overlay gets .is-playing, so the first paint has every piece in place. */
+  .soma-act {
+    position: fixed;
+    inset: 0;
+    z-index: 55; /* over the site header (50), under the launcher while it activates (56) and the notebook (60) */
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint style;
+  }
+  .soma-act > * { position: absolute; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+
+  /* 200–950: a soft blue wash over the page, brightest at the button's corner */
+  .soma-act__ambient {
+    inset: 0;
+    background:
+      radial-gradient(circle at var(--ox) var(--oy), rgb(70 170 255 / 0.34), rgb(35 100 230 / 0.14) 42%, transparent 72%);
+  }
+  .is-playing .soma-act__ambient { animation: soma-act-ambient 760ms ease-out 200ms both; }
+  @keyframes soma-act-ambient { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* 0–260: the bright pulse that leaves the button */
+  .soma-act__pulse {
+    width: 104px;
+    height: 104px;
+    margin: -52px 0 0 -52px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, rgb(120 225 255 / 1) 18%, rgb(40 150 255 / 0.65) 50%, transparent 72%);
+  }
+  .is-playing .soma-act__pulse { animation: soma-act-pulse 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes soma-act-pulse {
+    0% { opacity: 1; transform: scale(0.55); }
+    100% { opacity: 0; transform: scale(2.6); }
+  }
+
+  /* 200–650: the shockwave. A fixed 800 px ring scaled to cover the viewport (--wave-scale is set from script). */
+  .soma-act__wave {
+    width: 800px;
+    height: 800px;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 60%, rgb(40 130 255 / 0.14) 72%, rgb(50 165 255 / 0.5) 92%, rgb(40 190 255 / 1) 97.5%, rgb(40 190 255 / 0.9) 99%, transparent 100%);
+    transform: scale(0.05);
+  }
+  .is-playing .soma-act__wave { animation: soma-act-wave 450ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both; }
+  @keyframes soma-act-wave {
+    0% { opacity: 0.95; transform: scale(0.05); }
+    80% { opacity: 0.7; }
+    100% { opacity: 0; transform: scale(var(--wave-scale, 3)); }
+  }
+
+  /* 200–700: luminous particles carried outward in the wave's wake */
+  .soma-act__spark {
+    margin: -1px 0 0 -1px;
+    border-radius: 50%;
+    background: #38b6ff;
+    box-shadow: 0 0 8px 2px rgb(40 160 255 / 0.85);
+  }
+  .is-playing .soma-act__spark { animation: soma-act-spark 480ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both; }
+  @keyframes soma-act-spark {
+    0% { opacity: 0; transform: translate3d(0, 0, 0) scale(1); }
+    12% { opacity: 1; }
+    100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.4); }
+  }
+
+  /* 500–1000: the helix forms and turns. 1000–1450: it dissolves and its particles converge on the notebook.
+     Outer element: position, then the convergence. Inner element: fading in, and the swing that turns the helix. */
+  .soma-act__dot { width: 0; height: 0; }
+  .is-playing .soma-act__dot { animation: soma-act-converge 450ms cubic-bezier(0.55, 0, 0.9, 0.4) var(--conv-delay) both; }
+  @keyframes soma-act-converge {
+    0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    100% { opacity: 0; transform: translate3d(var(--tx), var(--ty), 0) scale(0.25); }
+  }
+  .soma-act__dot-i {
+    position: absolute;
+    left: -2.5px;
+    top: -2.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #2fa8ff;
+    box-shadow: 0 0 8px 2px rgb(40 150 255 / 0.85);
+    opacity: 0;
+  }
+  .is-playing .soma-act__dot-i {
+    animation:
+      soma-act-form 160ms ease-out var(--form-delay) both,
+      soma-act-swing var(--swing) ease-in-out var(--swing-delay) infinite alternate;
+  }
+  .is-playing .soma-act__dot-i[data-strand="b"] { animation-direction: normal, alternate-reverse; }
+  @keyframes soma-act-form { from { opacity: 0; } to { opacity: 1; } }
+  /* One half-turn: the dot crosses the helix, passing "behind" (smaller) and "in front" (larger). */
+  @keyframes soma-act-swing {
+    from { transform: translateX(calc(var(--amp) * -1)) scale(0.6); }
+    to { transform: translateX(var(--amp)) scale(1.25); }
+  }
+
+  .soma-act__rung {
+    position: absolute;
+    left: calc(var(--amp) * -1);
+    top: -0.5px;
+    width: calc(var(--amp) * 2);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(60 170 255 / 0.7), transparent);
+    opacity: 0;
+  }
+  .is-playing .soma-act__rung {
+    animation:
+      soma-act-rung-in 160ms ease-out var(--form-delay) both,
+      soma-act-rung var(--swing) linear var(--swing-delay) infinite alternate;
+  }
+  @keyframes soma-act-rung-in { from { opacity: 0; } to { opacity: 0.8; } }
+  /* The rung is as long as the gap between the strands: full at the sides, nothing as they cross. */
+  @keyframes soma-act-rung {
+    0% { transform: scaleX(1); animation-timing-function: ease-in; }
+    50% { transform: scaleX(0.02); animation-timing-function: ease-out; }
+    100% { transform: scaleX(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) { .soma-act { display: none; } }
+  @media print { .soma-act { display: none; } }
 </style>
