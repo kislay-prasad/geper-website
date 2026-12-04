@@ -15,21 +15,26 @@ const canonical = new URL(path, site.url).toString();
 const ogImage = new URL(site.ogImage, site.url).toString();
 /* Structured data for search engines, on the home page only. No address: GEPER is
    presented without a geographic location. */
+const orgId = new URL('/#organization', site.url).toString();
+const websiteId = new URL('/#website', site.url).toString();
 const jsonLd = path === '/'
-  ? JSON.stringify([
-      {
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        name: site.name,
-        legalName: site.legalName,
-        url: site.url,
-        logo: new URL('/brand/geper-mark-320.png', site.url).toString(),
-        email: site.contactEmail,
-        description: site.description,
-        sameAs: socials.map((s) => s.href),
-      },
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url },
-    ]).replace(/</g, '\\u003c')
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': orgId,
+          name: site.name,
+          legalName: site.legalName,
+          url: site.url,
+          logo: new URL('/brand/geper-mark-320.png', site.url).toString(),
+          email: site.contactEmail,
+          description: site.description,
+          sameAs: socials.map((s) => s.href),
+        },
+        { '@type': 'WebSite', '@id': websiteId, name: site.name, url: site.url, publisher: { '@id': orgId } },
+      ],
+    }).replace(/</g, '\\u003c')
   : '';
 ---
 <!doctype html>

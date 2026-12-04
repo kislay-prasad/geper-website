@@ -137,6 +137,40 @@ for (const f of html) {
 for (const required of ['/sitemap.xml', '/robots.txt', '/favicon.ico']) {
   if (!assetPaths.has(required)) failures.push(`required file not built: ${required}`);
 }
+/* robots.txt and sitemap.xml come from src/pages/*.ts (one source each). The sitemap lists exactly the indexable
+   pages, none of the noindex ones, and robots.txt keeps the API out of the crawl and points at the sitemap. */
+{
+  const robots = existsSync(join(DIST, 'robots.txt')) ? readFileSync(join(DIST, 'robots.txt'), 'utf8') : '';
+  if (!/^User-agent: \*$/m.test(robots) || !/^Allow: \/$/m.test(robots)) failures.push('robots.txt must allow all crawlers');
+  if (!/^Disallow: \/api\/$/m.test(robots)) failures.push('robots.txt must keep "Disallow: /api/"');
+  if (!/^Sitemap: https?:\/\/[^\s]+\/sitemap\.xml$/m.test(robots)) failures.push('robots.txt must point at /sitemap.xml');
+  const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : '';
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
+  const want = ['/', '/about', '/contact', '/platform', '/research', '/technology'];
+  if (JSON.stringify(locs) !== JSON.stringify(want)) failures.push(`sitemap.xml must list exactly ${want.join(', ')}; found ${locs.join(', ')}`);
+}
+/* Structured data: the home page carries one JSON-LD graph. Every @id is unique and every {"@id"} reference
+   points at a node in the graph; no other page carries JSON-LD. */
+for (const f of html) {
+  const s = readFileSync(f, 'utf8');
+  const blocks = [...s.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const isHome = f === join(DIST, 'index.html');
+  if (!isHome) { if (blocks.length) fail(f, 'unexpected JSON-LD (structured data is home-page only)'); continue; }
+  if (blocks.length !== 1) { fail(f, `expected exactly one JSON-LD block, found ${blocks.length}`); continue; }
+  let ld;
+  try { ld = JSON.parse(blocks[0]); } catch (e) { fail(f, `JSON-LD is not valid JSON: ${e.message}`); continue; }
+  const nodes = ld['@graph'] ?? [];
+  const ids = nodes.map((n) => n['@id']);
+  if (ld['@context'] !== 'https://schema.org') fail(f, 'JSON-LD @context must be https://schema.org');
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) fail(f, 'every JSON-LD node needs a unique @id');
+  const org = nodes.find((n) => n['@type'] === 'Organization');
+  const site = nodes.find((n) => n['@type'] === 'WebSite');
+  if (!org || !site) { fail(f, 'JSON-LD needs an Organization and a WebSite'); continue; }
+  if (site.publisher?.['@id'] !== org['@id']) fail(f, 'WebSite.publisher must reference the Organization @id');
+  const refs = JSON.stringify(nodes).match(/"@id":"[^"]+"/g)?.length ?? 0;
+  if (refs !== ids.length + 1) fail(f, 'unexpected @id reference in JSON-LD');
+}
+
 const headersFile = join(DIST, '_headers');
 if (!existsSync(headersFile) || !/Content-Security-Policy:/.test(readFileSync(headersFile, 'utf8'))) {
   failures.push('dist/_headers missing or has no Content-Security-Policy (scripts/gen-headers.mjs must run first)');
