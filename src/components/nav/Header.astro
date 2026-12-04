@@ -25,7 +25,7 @@ const isCurrent = (href: string) => current === href;
             <a
               href={item.href}
               aria-current={isCurrent(item.href) ? 'page' : undefined}
-              class={`label py-2 transition-colors ${isCurrent(item.href) ? 'text-accent-text' : 'text-ink-2 hover:text-ink'}`}
+              class={`hit-44 relative label py-2 transition-colors ${isCurrent(item.href) ? 'text-accent-text' : 'text-ink-2 hover:text-ink'}`}
             >{item.label}</a>
           </li>
         ))}
@@ -36,7 +36,7 @@ const isCurrent = (href: string) => current === href;
          menu into one flex child keeps the header's justify-between rhythm at
          the same number of items it had before the switch existed. -->
     <div class="flex items-center gap-2 lg:gap-3">
-      <a href="/contact" class="hidden min-h-10 items-center gap-2 rounded-md border border-line-strong px-4 text-body-sm text-ink transition-colors hover:border-accent-text hover:text-accent-text lg:inline-flex">
+      <a href="/contact" class="hit-44 relative hidden min-h-10 items-center gap-2 rounded-md border border-line-strong px-4 text-body-sm text-ink transition-colors hover:border-accent-text hover:text-accent-text lg:inline-flex">
         Get in touch
       </a>
 
