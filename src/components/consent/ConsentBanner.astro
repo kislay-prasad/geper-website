@@ -13,7 +13,7 @@ import { site } from '@/data/site';
 ---
 {site.gtmId && (
   <section id="consent-banner" class="consent" role="region" aria-labelledby="consent-title" data-gtm={site.gtmId} hidden tabindex="-1">
-    <p id="consent-title" class="consent-title">Analytics</p>
+    <p id="consent-title" class="consent-title">Analytics<span class="sr-only"> choice</span></p>
     <p class="consent-text">
       We would like to use Google Analytics to see how this website is used. If you accept, the site loads Google Tag
       Manager and Analytics, which set cookies and send usage data to Google. If you reject or do not choose, nothing is
@@ -21,15 +21,16 @@ import { site } from '@/data/site';
       <a href="/privacy" class="consent-link">Privacy notice</a>
     </p>
     <div class="consent-actions">
-      <button type="button" class="consent-btn" data-consent-reject>Reject</button>
+      <button type="button" class="consent-btn" data-consent-reject>Reject<span class="sr-only"> analytics</span></button>
       <button type="button" class="consent-btn" data-consent-accept>Accept analytics</button>
     </div>
   </section>
+  <p id="consent-status" class="sr-only" role="status" aria-live="polite"></p>
 )}
 
 <script>
   import { loadTagManager, denyAnalytics } from '@/data/gtm';
-  import { readChoice, writeChoice, expireGaCookies, type Choice } from './consent';
+  import { readChoice, writeChoice, expireGaCookies, focusAfterChoice, type Choice } from './consent';
 
   const banner = document.getElementById('consent-banner');
   if (banner) {
@@ -42,11 +43,30 @@ import { site } from '@/data/site';
     };
     const hide = () => { banner.hidden = true; };
 
-    const apply = (choice: Choice) => {
+    // The footer button that reopened the banner, if that is how it was opened.
+    let opener: HTMLElement | null = null;
+    const status = document.getElementById('consent-status');
+
+    // Hides the banner without dropping focus to <body>, and says what happened to screen readers.
+    const dismiss = (choice: Choice, viaKeyboard: boolean) => {
+      const focusInside = banner.contains(document.activeElement);
+      hide();
+      const where = focusAfterChoice({ hasOpener: opener !== null, focusInside, viaKeyboard });
+      const settings = opener ?? document.querySelector<HTMLElement>('[data-consent-open]');
+      opener = null;
+      if (where !== 'none') settings?.focus();
+      if (status) {
+        status.textContent = choice === 'granted'
+          ? 'Analytics accepted. You can change this under Analytics settings in the footer.'
+          : 'Analytics rejected. You can change this under Analytics settings in the footer.';
+      }
+    };
+
+    const apply = (choice: Choice, viaKeyboard: boolean) => {
       writeChoice(window.localStorage, choice);
       if (choice === 'granted') {
         loadTagManager(w, document, gtmId);
-        hide();
+        dismiss(choice, viaKeyboard);
         return;
       }
       // Rejecting: stay off. If the container was loaded earlier on this page (they accepted, then changed
@@ -54,13 +74,17 @@ import { site } from '@/data/site';
       const wasLoaded = Boolean(w.__geperGtm);
       if (wasLoaded) denyAnalytics(w);
       for (const cookie of expireGaCookies(document.cookie, location.hostname)) document.cookie = cookie;
-      hide();
+      dismiss(choice, viaKeyboard);
       if (wasLoaded) location.reload();
     };
 
-    banner.querySelector('[data-consent-accept]')?.addEventListener('click', () => apply('granted'));
-    banner.querySelector('[data-consent-reject]')?.addEventListener('click', () => apply('denied'));
-    document.querySelectorAll('[data-consent-open]').forEach((el) => el.addEventListener('click', () => show(true)));
+    // A click with detail 0 came from the keyboard (Enter or Space), not a pointer.
+    const byKeyboard = (e: Event) => (e as MouseEvent).detail === 0;
+    banner.querySelector('[data-consent-accept]')?.addEventListener('click', (e) => apply('granted', byKeyboard(e)));
+    banner.querySelector('[data-consent-reject]')?.addEventListener('click', (e) => apply('denied', byKeyboard(e)));
+    document.querySelectorAll<HTMLElement>('[data-consent-open]').forEach((el) =>
+      el.addEventListener('click', () => { opener = el; show(true); }),
+    );
 
     const saved = readChoice(window.localStorage);
     if (saved === 'granted') loadTagManager(w, document, gtmId);

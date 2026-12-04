@@ -61,3 +61,17 @@ export function expireGaCookies(cookieString: string, hostname: string): string[
   }
   return out;
 }
+
+export type FocusTarget = 'opener' | 'settings' | 'none';
+
+/**
+ * Where focus goes when the banner is dismissed, so it never falls back to <body>.
+ * - Reopened from the footer's "Analytics settings": back to that button.
+ * - First visit, dismissed from the keyboard: to "Analytics settings", the control that changes the choice.
+ * - Dismissed with a pointer: nowhere. Moving focus would scroll the page for someone who did not ask for it.
+ */
+export function focusAfterChoice(state: { hasOpener: boolean; focusInside: boolean; viaKeyboard: boolean }): FocusTarget {
+  if (state.hasOpener) return 'opener';
+  if (state.focusInside && state.viaKeyboard) return 'settings';
+  return 'none';
+}
