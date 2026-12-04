@@ -158,3 +158,19 @@ test('consent: cookie domains for a host never include a bare top-level domain',
   assert.ok(!cookieDomains('www.geper.in').includes('in'));
   assert.ok(!cookieDomains('www.geper.in').includes('.in'));
 });
+
+/* ------------------------------------------------------------ consent banner focus */
+import { focusAfterChoice } from '../src/components/consent/consent.ts';
+
+test('consent focus: reopened from the footer returns to that button, however it is dismissed', () => {
+  for (const viaKeyboard of [true, false]) assert.equal(focusAfterChoice({ hasOpener: true, focusInside: true, viaKeyboard }), 'opener');
+});
+
+test('consent focus: first visit, dismissed by keyboard, lands on Analytics settings (never <body>)', () => {
+  assert.equal(focusAfterChoice({ hasOpener: false, focusInside: true, viaKeyboard: true }), 'settings');
+});
+
+test('consent focus: a pointer dismissal does not move focus or scroll the page', () => {
+  assert.equal(focusAfterChoice({ hasOpener: false, focusInside: true, viaKeyboard: false }), 'none');
+  assert.equal(focusAfterChoice({ hasOpener: false, focusInside: false, viaKeyboard: true }), 'none');
+});
