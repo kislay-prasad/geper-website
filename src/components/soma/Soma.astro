@@ -136,14 +136,14 @@ import { somaMarkImg } from './soma-mark.ts';
     padding: 0;
     border: 0;
     border-radius: 9999px;
-    /* The approved artwork is light on black, so the button is a dark chip with the artwork's own
-       blue glow around it. */
-    background: #03050a;
-    color: #cfe4ff;
+    /* A calm light-blue chip: pastel sky blue easing to a slightly deeper soft blue, a soft blue edge and a
+       very quiet shadow. The artwork is light on black and is blended with `screen`, so its black falls away
+       and the mark and the lettering read as white on the blue. */
+    background: linear-gradient(135deg, #86c3ef 0%, #3d85c8 100%);
+    color: #ffffff;
     box-shadow:
-      0 0 0 1px rgb(64 150 255 / 0.55),
-      0 0 18px rgb(40 120 255 / 0.4),
-      0 8px 22px rgb(0 0 0 / 0.38);
+      0 0 0 1px rgb(150 200 240 / 0.9),
+      0 4px 12px rgb(40 100 170 / 0.18);
     cursor: pointer;
     transition:
       transform 180ms var(--ease-out-quart),
@@ -154,9 +154,8 @@ import { somaMarkImg } from './soma-mark.ts';
   .soma-launcher:hover {
     transform: translateY(-1px);
     box-shadow:
-      0 0 0 1px rgb(110 180 255 / 0.85),
-      0 0 26px rgb(50 140 255 / 0.62),
-      0 8px 22px rgb(0 0 0 / 0.38);
+      0 0 0 1px rgb(175 215 245 / 1),
+      0 6px 16px rgb(40 100 170 / 0.24);
   }
   .soma-launcher:active { transform: scale(0.97); }
 
@@ -172,8 +171,10 @@ import { somaMarkImg } from './soma-mark.ts';
       0 0 64px rgb(40 140 255 / 0.5),
       0 8px 22px rgb(0 0 0 / 0.38);
   }
-  .soma-launcher[data-activating="true"] .soma-launcher__mark {
-    filter: drop-shadow(0 0 7px rgb(90 220 255 / 0.95)) brightness(1.35);
+  /* The extra brightness goes on the image itself: a filter on the wrapper would cut the image's `screen`
+     blend off from the button, and the artwork's black square would show on the light chip. */
+  .soma-launcher[data-activating="true"] .soma-launcher__mark :global(.soma-mark-img) {
+    filter: brightness(2.1) saturate(0.35);
   }
   @keyframes soma-act-press {
     0% { transform: scale(1); }
@@ -187,14 +188,15 @@ import { somaMarkImg } from './soma-mark.ts';
 
   .soma-launcher__mark { display: inline-flex; }
   /* The mark is drawn on black; `screen` lets the black fall away on the dark chip. */
-  .soma-launcher__mark :global(.soma-mark-img) { display: block; mix-blend-mode: screen; pointer-events: none; }
+  .soma-launcher__mark :global(.soma-mark-img) { display: block; mix-blend-mode: screen; pointer-events: none; filter: brightness(1.7) saturate(0.35); }
   .soma-launcher__label {
     display: none;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    color: #cfe4ff;
+    color: #ffffff;
+    text-shadow: 0 1px 1px rgb(20 70 130 / 0.35);
   }
   @media (min-width: 768px) {
     .soma-launcher:not([data-compact]) { width: auto; padding: 0 1.2rem 0 1.05rem; }
@@ -210,8 +212,8 @@ import { somaMarkImg } from './soma-mark.ts';
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 9999px;
-    background: #4da3ff;
-    border: 2px solid #03050a;
+    background: #ffffff;
+    border: 2px solid #3d85c8;
   }
 
   /* Out of the way: the notebook is open, or the button would cover a form control. */
