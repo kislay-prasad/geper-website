@@ -156,12 +156,14 @@ const motes = Array.from({ length: 22 }, (_, i) => {
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.04em;
-    color: var(--color-ink-faint);
+    /* Quiet, but at least 3:1 on the cream page (the shared faint token measures 2.8:1). The dark theme already clears 3:1. */
+    color: #88868f;
     transition: color 400ms var(--ease-out-quart);
   }
   @media (min-width: 768px) {
     .sf-num { width: 5rem; font-size: 3.25rem; }
   }
+  :global(:root[data-theme="dark"]) .sf-num { color: var(--color-ink-faint); }
   .sf-num-text { position: relative; z-index: 1; }
 
   .sf-motes {

@@ -17,7 +17,7 @@ import Icon from '@/components/ui/Icon.astro';
           <div class="flex items-center gap-3 sm:gap-3.5">
             <span class="label text-accent">{col.heading.toUpperCase()}</span>
             {col.links.map((l) => (
-              <a href={l.href} class="text-body-sm text-ink-2 transition-colors duration-150 hover:text-accent">{l.label}</a>
+              <a href={l.href} class="-my-1 py-1 text-body-sm text-ink-2 transition-colors duration-150 hover:text-accent">{l.label}</a>
             ))}
           </div>
         ))}
@@ -33,7 +33,7 @@ import Icon from '@/components/ui/Icon.astro';
         {site.gtmId && (
           <>
             <span aria-hidden="true"> · </span>
-            <button type="button" data-consent-open class="rounded-sm underline underline-offset-2 transition-colors duration-150 hover:text-accent">Analytics settings</button>
+            <button type="button" data-consent-open class="-my-[3px] rounded-sm py-[3px] underline underline-offset-2 transition-colors duration-150 hover:text-accent">Analytics settings</button>
           </>
         )}
       </p>
