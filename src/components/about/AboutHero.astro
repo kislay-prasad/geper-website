@@ -11,6 +11,7 @@
  */
 import { about } from '@/data/content';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
+import LinkedText from '@/components/ui/LinkedText.astro';
 import { rnd, srnd, round } from './pixels';
 
 /* Pixels are laid out in the wordmark's own box (0–100 × 0–100), denser along
@@ -52,7 +53,7 @@ const pixels = Array.from({ length: N }, (_, i) => {
     <div class="ah-copy relative max-w-3xl">
       <Eyebrow>{about.eyebrow}</Eyebrow>
       <h1 id="about-title" class="mt-4 text-display text-ink">{about.headline}</h1>
-      <p class="mt-5 max-w-prose text-body-lg text-ink-2">{about.lead}</p>
+      <p class="mt-5 max-w-prose text-body-lg text-ink-2"><LinkedText text={about.lead} links={{ 'genomics, computation, and artificial intelligence': '/technology' }} /></p>
     </div>
   </div>
 </section>

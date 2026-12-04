@@ -1,0 +1,14 @@
+---
+/**
+ * Plain text with some phrases turned into internal links. The copy itself stays in one place (content.ts);
+ * this only wraps phrases that already appear in it. A phrase that is missing throws at build time, so
+ * editing the copy can never silently drop a link.
+ */
+interface Props { text: string; links: Record<string, string> }
+const { text, links } = Astro.props;
+const phrases = Object.keys(links);
+for (const p of phrases) if (!text.includes(p)) throw new Error(`LinkedText: "${p}" is not in "${text}"`);
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const parts = text.split(new RegExp(`(${phrases.map(escape).join('|')})`));
+---
+{parts.map((part) => links[part] ? <a href={links[part]} class="text-accent-text underline underline-offset-4 hover:text-ink">{part}</a> : part)}

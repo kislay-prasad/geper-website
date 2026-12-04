@@ -7,6 +7,7 @@
  */
 import { platform } from '@/data/content';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
+import LinkedText from '@/components/ui/LinkedText.astro';
 ---
 <section class="relative overflow-hidden bg-bg" aria-labelledby="platform-title">
   <div class="platform-hero-grid pointer-events-none absolute inset-0 pattern-grid pattern-fade-y opacity-60" aria-hidden="true"></div>
@@ -15,7 +16,7 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
     <div class="ph-copy max-w-4xl">
       <Eyebrow>{platform.eyebrow}</Eyebrow>
       <h1 id="platform-title" class="mt-4 text-display text-ink">{platform.headline}</h1>
-      <p class="mt-5 max-w-prose text-body-lg text-ink-2">{platform.lead}</p>
+      <p class="mt-5 max-w-prose text-body-lg text-ink-2"><LinkedText text={platform.lead} links={{ 'representation, modelling and interpretation': '/technology' }} /></p>
     </div>
   </div>
 </section>
