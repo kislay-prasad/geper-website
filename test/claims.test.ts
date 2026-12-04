@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scanClaims, SOMA_APPROVED_TERMS, FORBIDDEN_CLAIMS } from '../scripts/claims.ts';
+import { scanClaims, SOMA_APPROVED_TERMS, PAGE_APPROVED_TERMS, FORBIDDEN_CLAIMS } from '../scripts/claims.ts';
 import { somaEntries, somaTopics, somaCopy } from '../src/data/soma-faq.ts';
 
 const approved = SOMA_APPROVED_TERMS;
@@ -78,4 +78,18 @@ test('"Coming Soon" no longer appears in SOMA', () => {
 
 test('BIJ AI is spelled consistently in SOMA', () => {
   assert.ok(!somaText().some((t) => /\bBij AI\b/.test(t)));
+});
+
+test('page-scoped approvals: only the Technology page, only the named resources', () => {
+  assert.deepEqual(Object.keys(PAGE_APPROVED_TERMS), ['technology.html']);
+  const terms = PAGE_APPROVED_TERMS['technology.html'];
+  const check = (text: string) => scanClaims(text, { approvedTerms: terms }).map((h) => h.match);
+  assert.deepEqual(check('ClinVar, gnomAD, UniProt, InterPro, AlphaMissense, Orphanet and ClinGen.'), []);
+  // Everything not approved still fails on that page.
+  for (const bad of ['MaveDB', 'dbSNP', 'MMSplice', 'Enformer', 'Borzoi', 'SpliceFormer', 'HyenaDNA', 'ESM-2', 'Evo 2', 'RNA-FM', 'SpliceBERT']) {
+    assert.ok(check(`We use ${bad}.`).includes(bad), `${bad} must still be flagged on the Technology page`);
+  }
+  for (const bad of ['It is clinically validated for diagnosis', 'FDA approved.', 'Reaches 97% accuracy.', 'All 28 of 28 ACMG criteria.', 'Fully compliant.', 'Uses VCF files.']) {
+    assert.ok(check(bad).length > 0, `should be flagged: ${bad}`);
+  }
 });

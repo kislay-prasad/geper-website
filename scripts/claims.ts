@@ -67,6 +67,24 @@ export const SOMA_APPROVED_TERMS: Array<{ term: string; re: RegExp }> = [
   { term: 'gnomAD', re: /\bgnomAD\b/g },
 ];
 
+/**
+ * Terms approved for ONE page only (Phase 3 PR F: the Technology page names the public resources GEPER
+ * consults, on the basis of the reviewed backend audit). Keyed by built file name. Every other page is
+ * still checked against every rule with no exceptions, and every other kind of claim on this page still
+ * fails. Adding a term here is a content decision for GEPER, not a build fix.
+ */
+export const PAGE_APPROVED_TERMS: Record<string, Array<{ term: string; re: RegExp }>> = {
+  'technology.html': [
+    { term: 'ClinVar', re: /\bClinVar\b/g },
+    { term: 'gnomAD', re: /\bgnomAD\b/g },
+    { term: 'UniProt', re: /\bUniProt\b/g },
+    { term: 'InterPro', re: /\bInterPro\b/g },
+    { term: 'AlphaMissense', re: /\bAlphaMissense\b/g },
+    { term: 'Orphanet', re: /\bOrphanet\b/g },
+    { term: 'ClinGen', re: /\bClinGen\b/g },
+  ],
+};
+
 export interface ClaimHit {
   label: string;
   match: string;
