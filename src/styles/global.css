@@ -334,6 +334,17 @@
 }
 
 @layer utilities {
+  /* Grows the clickable area to at least 44x44 without moving or resizing anything visible.
+     The element must be positioned (relative) for the pseudo-element to anchor to it. */
+  .hit-44::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
   .text-balance {
     text-wrap: balance;
   }

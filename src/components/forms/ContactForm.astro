@@ -19,7 +19,7 @@ import Icon from '@/components/ui/Icon.astro';
 const endpoint = site.contactEndpoint;
 const mode = endpoint ? 'endpoint' : 'mailto';
 const turnstileKey = mode === 'endpoint' ? site.turnstileSiteKey : '';
-const field = 'w-full rounded-md border border-line-strong bg-bg px-4 py-3 font-mono text-meta text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none aria-[invalid=true]:border-data-critical';
+const field = 'w-full rounded-md border border-line-strong bg-bg px-4 py-3 font-mono text-meta text-ink placeholder:text-ink-muted focus:border-accent-textaria-[invalid=true]:border-data-critical';
 const lab = 'label text-ink-2';
 const formAttrs = mode === 'endpoint'
   ? { method: 'post', action: endpoint }

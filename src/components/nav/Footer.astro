@@ -17,13 +17,16 @@ import Icon from '@/components/ui/Icon.astro';
           <div class="flex items-center gap-3 sm:gap-3.5">
             <span class="label text-accent">{col.heading.toUpperCase()}</span>
             {col.links.map((l) => (
-              <a href={l.href} class="-my-1 py-1 text-body-sm text-ink-2 transition-colors duration-150 hover:text-accent">{l.label}</a>
+              <a href={l.href} class="hit-44 relative -my-1 py-1 text-body-sm text-ink-2 transition-colors duration-150 hover:text-accent">{l.label}</a>
             ))}
           </div>
         ))}
       </nav>
     </div>
 
+    <!-- Icons sit 36px apart, so two 44px targets cannot both be centred on them. Each link's hit area
+         (the ::after) instead grows outward only: 44x44 each, side by side, never overlapping,
+         with the visible icons and the footer height unchanged. -->
     <!-- The social links share the copyright row rather than taking one of
          their own, so the footer keeps its existing height, rhythm and the
          SYSTEM / COMPANY / LEGAL line above it exactly as they were. -->
@@ -33,20 +36,20 @@ import Icon from '@/components/ui/Icon.astro';
         {site.gtmId && (
           <>
             <span aria-hidden="true"> · </span>
-            <button type="button" data-consent-open class="-my-[3px] rounded-sm py-[3px] underline underline-offset-2 transition-colors duration-150 hover:text-accent">Analytics settings</button>
+            <button type="button" data-consent-open class="hit-44 relative -my-[3px] rounded-sm py-[3px] underline underline-offset-2 transition-colors duration-150 hover:text-accent">Analytics settings</button>
           </>
         )}
       </p>
 
       <ul class="-mr-2 flex items-center">
-        {socials.map((s) => (
+        {socials.map((s, i) => (
           <li>
             <a
               href={s.href}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={s.label}
-              class="-m-1 inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 hover:text-accent"
+              class:list={['relative inline-flex h-9 w-9 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 hover:text-accent', 'after:absolute after:-inset-y-1 after:content-[\'\']', i === 0 ? 'after:-left-2 after:right-0' : 'after:left-0 after:-right-2']}
             >
               <Icon name={s.icon} size={17} />
             </a>

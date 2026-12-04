@@ -181,9 +181,10 @@ const motes = Array.from({ length: 22 }, (_, i) => {
   }
   .sf-mote.is-accent { background: var(--color-accent-text); }
 
+  /* Inactive titles recede by colour, not opacity, so they keep AA contrast (ink-muted is >= 4.5:1 here). */
   .sf-title {
-    transition: color 400ms var(--ease-out-quart), opacity 400ms var(--ease-out-quart);
-    opacity: 0.5;
+    transition: color 400ms var(--ease-out-quart);
+    color: var(--color-ink-muted);
   }
 
   /* A short rule that draws itself on the active row. */
@@ -199,7 +200,7 @@ const motes = Array.from({ length: 22 }, (_, i) => {
   }
 
   .sf-item.is-active .sf-num { color: var(--color-ink); }
-  .sf-item.is-active .sf-title { opacity: 1; }
+  .sf-item.is-active .sf-title { color: var(--color-ink); }
   .sf-item.is-active .sf-mark {
     transform: scaleX(1);
     background: var(--color-accent-text);
