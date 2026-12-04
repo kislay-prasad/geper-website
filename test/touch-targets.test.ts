@@ -42,3 +42,10 @@ test('inactive About principle titles recede by colour, not opacity (AA contrast
   assert.match(rule, /color:\s*var\(--color-ink-muted\)/);
   assert.doesNotMatch(rule, /opacity/);
 });
+
+test('SOMA label is deep navy (AA on the whole gradient), and the gradient itself is unchanged', () => {
+  const soma = read('src/components/soma/Soma.astro');
+  const label = soma.match(/\.soma-launcher__label\s*{[^}]*}/)?.[0] ?? '';
+  assert.match(label, /color:\s*#04122a/);
+  assert.match(soma, /linear-gradient\(135deg,\s*#86c3ef 0%,\s*#3d85c8 100%\)/);
+});
