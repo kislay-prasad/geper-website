@@ -6,6 +6,7 @@
  */
 import { research } from '@/data/content';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
+import LinkedText from '@/components/ui/LinkedText.astro';
 import ResearchHeroVisual from './ResearchHeroVisual.astro';
 const stages = research.pipeline;
 ---
@@ -16,7 +17,7 @@ const stages = research.pipeline;
     <div class="rh-copy lg:col-span-6 xl:col-span-6">
       <Eyebrow>{research.eyebrow}</Eyebrow>
       <h1 id="research-title" class="mt-4 text-display text-ink">{research.headline}</h1>
-      <p class="mt-5 max-w-prose text-body-lg text-ink-2">{research.lead}</p>
+      <p class="mt-5 max-w-prose text-body-lg text-ink-2"><LinkedText text={research.lead} links={{ 'represented, modelled and interpreted': '/technology' }} /></p>
 
       <p class="mt-5 flex items-start gap-3 text-body-sm text-ink-muted">
         <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>

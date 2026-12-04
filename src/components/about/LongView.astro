@@ -5,6 +5,7 @@
  */
 import { about } from '@/data/content';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
+import LinkedText from '@/components/ui/LinkedText.astro';
 import Button from '@/components/ui/Button.astro';
 import { rnd, round } from './pixels';
 
@@ -32,7 +33,7 @@ const dots = Array.from({ length: 54 }, (_, i) => ({
     <div class="max-w-4xl">
       <Eyebrow>{about.longView.eyebrow}</Eyebrow>
       <p id="long-view-title" class="lv-statement mt-6 text-display text-ink">{about.longView.statement}</p>
-      <p class="lv-body mt-6 max-w-prose text-body-lg text-ink-2">{about.longView.body}</p>
+      <p class="lv-body mt-6 max-w-prose text-body-lg text-ink-2"><LinkedText text={about.longView.body} links={{ researcher: '/research', clinician: '/platform' }} /></p>
       <div class="lv-cta mt-8">
         <Button href="/contact" icon="arrow-right">{about.longView.cta}</Button>
       </div>
