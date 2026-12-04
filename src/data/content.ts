@@ -99,6 +99,42 @@ export const technology = {
       items: ['Conclusion with supporting evidence', 'Uncertainty stated plainly', 'Designed for human sign-off'],
     },
   ] satisfies TechLayer[],
+  /** Phase 3 PR F. Wording is based on the reviewed backend audit; see test/technology-evidence.test.ts. */
+  evidence: {
+    title: 'How interpretation works, and what it draws on.',
+    approach: {
+      label: 'Interpretation approach',
+      body: [
+        'GEPER applies a subset of ACMG/AMP evidence criteria and combines available evidence through a point-based interpretation framework. Its workflow incorporates the ClinGen SVI PVS1 decision framework and selected ClinGen evidence resources. Generated classifications are drafts requiring qualified human review.',
+        'Not every ACMG/AMP criterion is assessed. Where the available data cannot support a criterion, it is reported as not assessed.',
+      ],
+    },
+    sourcesLabel: 'Evidence resources',
+    sourcesLead: 'GEPER consults the public resources below. They play different roles: some contribute evidence to a draft classification, others give the reviewer context.',
+    groups: [
+      {
+        title: 'Variant and population evidence',
+        names: ['ClinVar', 'gnomAD', '1000 Genomes'],
+        note: 'ClinVar and gnomAD inform evidence criteria. 1000 Genomes frequencies are shown as report context and are not used as ACMG evidence.',
+      },
+      {
+        title: 'Genome and transcript resources',
+        names: ['Ensembl'],
+        note: 'Ensembl supplies reference sequence and transcript structure.',
+      },
+      {
+        title: 'Functional and protein resources',
+        names: ['UniProt', 'InterPro', 'AlphaMissense', 'AlphaFold DB'],
+        note: 'UniProt and InterPro protein annotation informs protein-level criteria. AlphaMissense contributes supporting-strength computational evidence. AlphaFold DB provides structural context in the report narrative and is not an ACMG criterion.',
+      },
+      {
+        title: 'Phenotype and disease resources',
+        names: ['HPO', 'Orphanet', 'Selected ClinGen resources'],
+        note: 'HPO terms are used when a case supplies them. Orphanet associations appear in the report as context. ClinGen data is used for specific checks, such as the PVS1 framework, gene–disease validity and dosage sensitivity; this does not mean all ClinGen specifications are implemented.',
+      },
+    ],
+    status: 'This describes the system GEPER is building. BIJ AI is in development, is not publicly available and has not been clinically validated.',
+  },
 } as const;
 
 /* ------------------------------------------------------------ RESEARCH */

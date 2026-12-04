@@ -9,7 +9,7 @@
  *      favicon.ico, or a dist/_headers without a Content-Security-Policy
  * Run automatically by `npm run build`.
  */
-import { scanClaims, SOMA_APPROVED_TERMS } from './claims.ts';
+import { scanClaims, SOMA_APPROVED_TERMS, PAGE_APPROVED_TERMS } from './claims.ts';
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname, resolve } from 'node:path';
 
@@ -49,8 +49,9 @@ const textOf = (h) => h
   .replace(/&[a-z]+;/g, ' ')
   .replace(/\s+/g, ' ');
 for (const f of html) {
-  // Pages are checked against every rule, with no approved-terminology exceptions.
-  for (const hit of scanClaims(textOf(readFileSync(f, 'utf8')))) fail(f, `forbidden claim: ${hit.label} — "${hit.match}"`);
+  // Pages are checked against every rule. The only exceptions are the exact terms approved for that one page (PAGE_APPROVED_TERMS).
+  const pageTerms = PAGE_APPROVED_TERMS[f.split(/[\\/]/).pop()];
+  for (const hit of scanClaims(textOf(readFileSync(f, 'utf8')), pageTerms ? { approvedTerms: pageTerms } : {})) fail(f, `forbidden claim: ${hit.label} — "${hit.match}"`);
 }
 
 /* 2b ─ SOMA's FAQ. Its text is delivered in a lazy-loaded script, so the page scan above never sees
