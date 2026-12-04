@@ -47,7 +47,7 @@ test('favicon.svg is the mark only: transparent, no background rectangle, correc
 test('the layout references every icon, and the apple touch icon is 180x180', () => {
   const layout = file('src/layouts/BaseLayout.astro').toString('utf8');
   for (const href of ['/favicon.svg', '/favicon.ico', '/favicon-32.png', '/favicon-48.png', '/favicon.png', '/apple-touch-icon.png']) {
-    assert.ok(layout.includes(`href="${href}"`), href);
+    assert.ok(layout.includes(`href="${href}?v=2"`), href);
   }
   const apple = ihdr(file('public/apple-touch-icon.png'));
   assert.deepEqual([apple.w, apple.h], [180, 180]);
