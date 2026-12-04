@@ -17,6 +17,8 @@ const ogImage = new URL(site.ogImage, site.url).toString();
    presented without a geographic location. */
 const orgId = new URL('/#organization', site.url).toString();
 const websiteId = new URL('/#website', site.url).toString();
+/* The home page's canonical URL, with its trailing slash, so the schema agrees with <link rel="canonical">. */
+const homeUrl = new URL('/', site.url).toString();
 const jsonLd = path === '/'
   ? JSON.stringify({
       '@context': 'https://schema.org',
@@ -26,13 +28,13 @@ const jsonLd = path === '/'
           '@id': orgId,
           name: site.name,
           legalName: site.legalName,
-          url: site.url,
+          url: homeUrl,
           logo: new URL('/brand/geper-mark-320.png', site.url).toString(),
           email: site.contactEmail,
           description: site.description,
           sameAs: socials.map((s) => s.href),
         },
-        { '@type': 'WebSite', '@id': websiteId, name: site.name, url: site.url, publisher: { '@id': orgId } },
+        { '@type': 'WebSite', '@id': websiteId, name: site.name, url: homeUrl, publisher: { '@id': orgId } },
       ],
     }).replace(/</g, '\\u003c')
   : '';
