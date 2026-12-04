@@ -167,5 +167,5 @@ worker/                index.ts (router), contact.ts (contact API)
 test/                  contact.test.ts
 server.mjs             Node server alternative
 scripts/               gen-headers.mjs, verify-dist.mjs, smoke.mjs, mock-resend.mjs (mock Resend + Turnstile)
-public/                brand/, og/geper-og.png, favicon.ico, favicon*.png, apple-touch-icon.png
+public/                brand/, og/geper-og.png, favicon.svg, favicon.ico, favicon*.png (transparent GEPER mark), apple-touch-icon.png
 ```
