@@ -195,8 +195,9 @@ import { somaMarkImg } from './soma-mark.ts';
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    color: #ffffff;
-    text-shadow: 0 1px 1px rgb(20 70 130 / 0.35);
+    /* Deep navy, not white: white fell to 2.5:1 on the light end of the gradient. This is at least 5.6:1 across
+       the whole area behind the label (measured per pixel), and the gradient itself is unchanged. */
+    color: #04122a;
   }
   @media (min-width: 768px) {
     .soma-launcher:not([data-compact]) { width: auto; padding: 0 1.2rem 0 1.05rem; }
