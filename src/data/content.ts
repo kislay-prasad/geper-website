@@ -231,7 +231,7 @@ export const about = {
     eyebrow: 'Why we exist',
     statement: 'Genomes are being read far faster than they can be understood.',
     paragraphs: [
-      'Sequencing stopped being the hard part. Interpretation did not. The distance between a genome that has been read and a genome that has been understood is where the field now loses most of its value — and it is the distance GEPER exists to close.',
+      'Sequencing stopped being the hard part. Interpretation did not. The distance between a genome that has been read and a genome that has been understood is where the field now loses much of its value — and it is the distance GEPER exists to close.',
       'That is not a feature or a release. It is a decade-long scientific problem, and we are building a company shaped to work on it for that long.',
     ],
   },
@@ -255,7 +255,7 @@ export const about = {
     {
       index: '04',
       title: 'Long-term thinking',
-      body: 'We build on public science, open models and published standards, and we credit them. We would rather be right later than loud now.',
+      body: 'We build on public science, open models and published standards, and we intend to credit them. We would rather be right later than loud now.',
     },
   ],
 
