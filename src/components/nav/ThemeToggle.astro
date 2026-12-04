@@ -46,7 +46,7 @@ const TONE: Record<number, string> = { 2: 'is-blue', 9: 'is-green' };
 ---
 <button
   type="button"
-  class="theme-toggle inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-line-strong text-ink transition-colors hover:border-accent-text hover:text-accent-text"
+  class="theme-toggle relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-line-strong text-ink transition-colors hover:border-accent-text hover:text-accent-text"
   data-theme-toggle
   aria-label="Switch to dark theme"
 >
@@ -127,6 +127,8 @@ const TONE: Record<number, string> = { 2: 'is-blue', 9: 'is-green' };
   :global(:root[data-theme="dark"]) .tt-px.is-green { fill: var(--color-sci-green); }
 
   .theme-toggle { padding-inline: 0.6rem; }
+  /* Invisible 44 x 44 hit area around the 40 x 40 button (inset is measured from the padding box, inside the 1px border). */
+  .theme-toggle::after { content: ''; position: absolute; inset: -3px; }
   /* Hover firms the strand up rather than moving it — the button's own border
      and colour transition carry the rest. */
   .theme-toggle:hover .tt-px { fill: var(--color-ink); }

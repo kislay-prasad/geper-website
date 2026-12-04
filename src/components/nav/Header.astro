@@ -14,7 +14,7 @@ const isCurrent = (href: string) => current === href;
   <div class="pointer-events-none absolute inset-x-0 top-0 -bottom-px -z-10 border-b border-line-faint bg-bg/85 backdrop-blur-md" aria-hidden="true"></div>
   <div class="container-page flex h-16 items-center justify-between lg:h-[4.5rem]">
     <a href="/" class="flex items-center gap-3 overflow-visible rounded-sm" aria-label={`${site.name} — home`}>
-      <img src="/brand/geper-mark-160.png" srcset="/brand/geper-mark-160.png 1x, /brand/geper-mark-320.png 2x" width="44" height="28" alt="" class="block h-12 w-auto shrink-0 object-contain" />
+      <picture class="flex shrink-0"><source type="image/webp" srcset="/brand/geper-mark-160.webp 1x, /brand/geper-mark-320.webp 2x" /><img src="/brand/geper-mark-160.png" srcset="/brand/geper-mark-160.png 1x, /brand/geper-mark-320.png 2x" width="44" height="28" alt="" class="block h-12 w-auto shrink-0 object-contain" /></picture>
       <span class="text-h3 tracking-tight text-ink">{site.name}</span>
     </a>
 

@@ -6,7 +6,7 @@ import Icon from '@/components/ui/Icon.astro';
   <div class="container-page py-5 md:py-6">
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-10">
       <a href="/" class="inline-flex items-center gap-3 rounded-sm" aria-label={`${site.name} — home`}>
-        <img src="/brand/geper-mark-160.png" srcset="/brand/geper-mark-160.png 1x, /brand/geper-mark-320.png 2x" width="50" height="32" alt="" class="h-9 w-auto sm:h-10" />
+        <picture class="flex shrink-0"><source type="image/webp" srcset="/brand/geper-mark-160.webp 1x, /brand/geper-mark-320.webp 2x" /><img src="/brand/geper-mark-160.png" srcset="/brand/geper-mark-160.png 1x, /brand/geper-mark-320.png 2x" width="50" height="32" alt="" class="h-9 w-auto sm:h-10" /></picture>
         <span class="text-h3 tracking-tight text-ink">{site.name}</span>
       </a>
 
@@ -46,7 +46,7 @@ import Icon from '@/components/ui/Icon.astro';
               target="_blank"
               rel="noopener noreferrer"
               aria-label={s.label}
-              class="inline-flex h-9 w-9 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 hover:text-accent"
+              class="-m-1 inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 hover:text-accent"
             >
               <Icon name={s.icon} size={17} />
             </a>
