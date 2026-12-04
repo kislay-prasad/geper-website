@@ -7,9 +7,13 @@
  */
 import { platform } from '@/data/content';
 import StatusBadge from '@/components/ui/StatusBadge.astro';
+import { STATUS_LABEL } from '@/data/site';
 import BijTerminal from './BijTerminal.astro';
 
 const P = platform.product;
+/* The remaining status flags from content.ts ("Not publicly available", "Not clinically validated"),
+   shown beside the badge. The flag the badge already says is skipped so nothing repeats. */
+const extraFlags = P.statusFlags.filter((f) => f !== STATUS_LABEL[P.status]);
 ---
 <section class="uc-section relative bg-bg" aria-labelledby="upcoming-title">
   <div class="container-page relative py-10 md:py-12 lg:py-14">
@@ -24,6 +28,9 @@ const P = platform.product;
           <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h2 id="upcoming-title" class="uc-name text-h2 text-ink">{P.name}</h2>
             <StatusBadge status={P.status} />
+            {extraFlags.map((flag) => (
+              <span class="label inline-flex items-center rounded-sm border border-line-strong bg-surface-high px-2.5 py-1.5 text-ink-2">{flag}</span>
+            ))}
           </div>
           <p class="mt-3 max-w-prose text-body text-ink-2">{P.availabilityNote}</p>
         </div>
