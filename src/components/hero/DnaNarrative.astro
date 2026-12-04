@@ -2,8 +2,8 @@
 /**
  * "How the system works" — five text steps on the left, one visual on the right.
  * The visual is a static SVG first (server-rendered, meaningful on its own).
- * When the section approaches the viewport, and only if the device supports
- * WebGL and is not low-end, the Three.js scene is lazy-loaded and takes over.
+ * When the section reaches the viewport, and only if the device supports WebGL, is not low-end and has
+ * not asked for reduced motion, the Three.js scene is lazy-loaded and takes over.
  * Scroll position drives the scene state; there is no idle animation loop.
  */
 import { home } from '@/data/content';
@@ -144,7 +144,8 @@ const steps = home.narrative;
     };
 
     const load = async () => {
-      if (handle || loading || !webgl) return;
+      // Reduced motion keeps the static illustration, so the 3D scene is never downloaded for it.
+      if (handle || loading || !webgl || reducedMotion) return;
       loading = true;
       try {
         const { createDnaScene } = await import('./dna-scene');
@@ -181,7 +182,9 @@ const steps = home.narrative;
       fallback.removeAttribute('aria-hidden');
     };
 
-    // Lazy-load when the section approaches; pause updates when it leaves.
+    // Lazy-load when the section reaches the viewport (no look-ahead margin: the section starts just
+    // below the first screen, so any margin would fetch the scene at page load); pause updates when it leaves.
+    // With reduced motion the observer still drives the stage label and step highlight; load() just returns.
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -189,7 +192,7 @@ const steps = home.narrative;
           if (inView) { void load(); onScroll(); }
         }
       },
-      { rootMargin: '40% 0px 40% 0px' },
+      { rootMargin: '0px' },
     );
     io.observe(root);
 
