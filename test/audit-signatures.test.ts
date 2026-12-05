@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, run, MAX_ATTEMPTS } from '../scripts/audit-signatures.ts';
+import { classify, run, evidenceUrls, describeResponse, MAX_ATTEMPTS } from '../scripts/audit-signatures.ts';
 
 /** The exact output that failed CI on 3961691 and b430cb6. */
 const OK_BODY = `npm error code FETCH_ERROR
@@ -21,16 +21,19 @@ npm error 1 package has an invalid registry signature:
 npm error
 npm error some-package@1.2.3 (https://registry.npmjs.org/some-package/-/some-package-1.2.3.tgz)`;
 
-function harness(results: { status: number; output: string }[]) {
+function harness(results: { status: number; output: string }[], diagnose: (output: string) => Promise<string[]> = async () => []) {
   const logs: string[] = [];
   const sleeps: number[] = [];
+  const diagnosed: string[] = [];
   let calls = 0;
   return {
-    logs, sleeps, calls: () => calls,
+    logs, sleeps, diagnosed, calls: () => calls,
     deps: {
       exec: () => results[Math.min(calls++, results.length - 1)],
       sleep: async (ms: number) => { sleeps.push(ms); },
       log: { log: (m: string) => logs.push(String(m)), error: (m: string) => logs.push(String(m)) },
+      // Never the real network in unit tests.
+      diagnose: async (output: string) => { diagnosed.push(output); return diagnose(output); },
     },
   };
 }
@@ -113,4 +116,77 @@ test('run: a failing exit is never reported as a pass just because the output sa
   const h = harness([{ status: 1, output: `${GOOD}\nnpm error something else went wrong` }]);
   assert.equal(await run(h.deps), 1);
   assert.equal(h.calls(), 1);
+});
+
+/* ------------------------------------------------------------------ evidence (diagnostics only) */
+
+const INVALID_ATTESTATION = `143 packages have verified attestations
+
+1 package has an invalid attestation:
+
+@astrojs/compiler-binding-linux-x64-gnu@0.5.3 (https://registry.npmjs.org/)
+
+Someone might have tampered with this package since it was published on the registry!`;
+
+test('evidenceUrls: takes the URL from npm\'s error text', () => {
+  assert.deepEqual(evidenceUrls(OK_BODY), ['https://registry.npmjs.org/-/npm/v1/attestations/workerd@1.20261123.1']);
+});
+
+test('evidenceUrls: an invalid attestation yields that package\'s attestation URL (scoped names are encoded)', () => {
+  assert.deepEqual(evidenceUrls(INVALID_ATTESTATION), ['https://registry.npmjs.org/-/npm/v1/attestations/@astrojs%2fcompiler-binding-linux-x64-gnu@0.5.3']);
+  assert.deepEqual(evidenceUrls(INVALID_SIG), ['https://registry.npmjs.org/-/npm/v1/attestations/some-package@1.2.3']);
+});
+
+test('evidenceUrls: de-duplicated, capped, and empty when there is nothing to look at', () => {
+  assert.equal(evidenceUrls(`${OK_BODY}\n${OK_BODY}`).length, 1);
+  const many = Array.from({ length: 9 }, (_, i) => `https://registry.npmjs.org/-/npm/v1/attestations/pkg${i}@1.0.0`).join('\n');
+  assert.equal(evidenceUrls(many).length, 3);
+  assert.deepEqual(evidenceUrls(GOOD), []);
+  assert.deepEqual(evidenceUrls('npm error something unexpected happened'), []);
+});
+
+test('describeResponse: shows status, size, whether the body is JSON, the CDN headers and the first bytes', () => {
+  const h = new Map([['content-type', 'text/plain'], ['via', '1.1 varnish'], ['x-cache', 'HIT'], ['age', '3']]);
+  const text = describeResponse('https://registry.npmjs.org/-/npm/v1/attestations/workerd@1.20261123.1', 200, { get: (n) => h.get(n) ?? null }, 'OK\n');
+  assert.match(text, /HTTP 200, 3 bytes, valid JSON: no/);
+  assert.match(text, /content-type=text\/plain/);
+  assert.match(text, /via=1\.1 varnish/);
+  assert.match(text, /x-cache=HIT/);
+  assert.match(text, /body starts: "OK\\n"/);
+  const ok = describeResponse('u', 200, { get: () => null }, '{"attestations":[]}');
+  assert.match(ok, /valid JSON: yes/);
+  assert.match(ok, /headers: \(none\)/);
+});
+
+test('run (evidence): after a transient attempt the registry evidence is logged, once per failed attempt', async () => {
+  const h = harness([{ status: 1, output: OK_BODY }, { status: 0, output: GOOD }], async () => ['  GET https://x\n    -> HTTP 200, 2 bytes, valid JSON: no']);
+  assert.equal(await run(h.deps), 0);
+  assert.equal(h.diagnosed.length, 1, 'diagnosed the one failed attempt, not the passing one');
+  assert.ok(h.logs.some((l) => /Registry evidence from this machine/.test(l) && /valid JSON: no/.test(l)));
+});
+
+test('run (evidence): a genuine verification failure is also diagnosed, and still fails immediately', async () => {
+  const h = harness([{ status: 1, output: INVALID_ATTESTATION }, { status: 0, output: GOOD }]);
+  assert.equal(await run(h.deps), 1);
+  assert.equal(h.calls(), 1, 'still never retried');
+  assert.equal(h.diagnosed.length, 1);
+});
+
+test('run (evidence): a clean pass never runs the diagnostics', async () => {
+  const h = harness([{ status: 0, output: GOOD }]);
+  assert.equal(await run(h.deps), 0);
+  assert.equal(h.diagnosed.length, 0);
+});
+
+test('run (evidence): diagnostics can never change a verdict, whatever they report or if they throw', async () => {
+  // Evidence that says "the registry looks perfectly healthy now" must not rescue a failing check.
+  const healthy = harness([{ status: 1, output: INVALID_ATTESTATION }], async () => ['  GET u\n    -> HTTP 200, 14485 bytes, valid JSON: yes']);
+  assert.equal(await run(healthy.deps), 1);
+  const persistent = harness([{ status: 1, output: OK_BODY }], async () => ['  GET u\n    -> HTTP 200, 14485 bytes, valid JSON: yes']);
+  assert.equal(await run(persistent.deps), 1, 'persistent transient failure still fails after the last attempt');
+  assert.equal(persistent.calls(), MAX_ATTEMPTS);
+  // A diagnostic that blows up must not turn a pass into a failure, nor a failure into a crash.
+  const boom = async () => { throw new Error('diagnostic exploded'); };
+  assert.equal(await run(harness([{ status: 1, output: OK_BODY }, { status: 0, output: GOOD }], boom).deps), 0);
+  assert.equal(await run(harness([{ status: 1, output: INVALID_SIG }], boom).deps), 1);
 });
