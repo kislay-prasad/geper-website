@@ -5,6 +5,8 @@
  * When the section reaches the viewport, and only if the device supports WebGL, is not low-end and has
  * not asked for reduced motion, the Three.js scene is lazy-loaded and takes over.
  * Scroll position drives the scene state; there is no idle animation loop.
+ * TV browsers cannot scroll continuously (the remote moves focus or jumps), so there a timer advances the
+ * five stages instead (auto-progress.ts). Reduced motion never auto-plays.
  */
 import { home } from '@/data/content';
 import { backbone } from '@/data/site';
@@ -81,6 +83,7 @@ const steps = home.narrative;
 
 <script>
   import { backbone } from '@/data/site';
+  import { createAutoProgress, detectTvMode } from './auto-progress';
 
   type Handle = { setProgress(t: number): void; dispose(): void; readonly disposed: boolean };
 
@@ -102,6 +105,10 @@ const steps = home.narrative;
         return !!(c.getContext('webgl2') || c.getContext('webgl'));
       } catch { return false; }
     })();
+
+    // TV: stages advance on a timer. Reduced motion is never auto-played; it keeps the scroll-linked,
+    // static behaviour like any other device.
+    const auto = !reducedMotion && detectTvMode(navigator.userAgent, navigator.maxTouchPoints || 0, location.search);
 
     let handle: Handle | null = null;
     let loading = false;
@@ -125,8 +132,8 @@ const steps = home.narrative;
       return Math.max(0, Math.min(steps.length - 1, ((centre - c0) / (c1 - c0)) * (steps.length - 1)));
     };
 
-    const paint = (t: number) => {
-      const idx = Math.round(t);
+    const paint = (t: number, stageIdx = Math.round(t)) => {
+      const idx = stageIdx;
       const s = backbone[idx];
       if (stage.dataset.state !== String(idx)) {
         stage.dataset.state = String(idx);
@@ -138,7 +145,7 @@ const steps = home.narrative;
     };
 
     const onScroll = () => {
-      if (!inView) return;
+      if (!inView || auto) return; // on TV the timer owns progress: remote scrolling must never move or reset it
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => paint(progress()));
     };
@@ -163,7 +170,7 @@ const steps = home.narrative;
         mount.style.opacity = '1';
         fallback.style.opacity = '0';
         fallback.setAttribute('aria-hidden', 'true');
-        paint(progress());
+        paint(auto ? ctl!.t : progress());
       } catch (err) {
         // Stay on the static fallback; nothing else to do.
         console.warn('[geper] DNA scene unavailable, using static fallback', err);
@@ -174,6 +181,7 @@ const steps = home.narrative;
     };
 
     const dispose = () => {
+      ctl?.stop();
       handle?.dispose();
       handle = null;
       stage.dataset.mode = 'fallback';
@@ -181,6 +189,17 @@ const steps = home.narrative;
       fallback.style.opacity = '1';
       fallback.removeAttribute('aria-hidden');
     };
+
+    // One controller, one pending timer or frame at a time. It runs only while the section is on screen and
+    // the tab is visible, so it neither burns the TV's CPU off-screen nor lets time pile up while hidden.
+    const ctl = auto
+      ? createAutoProgress({ stages: steps.length, holdMs: 5200, lastHoldMs: 6400, tweenMs: 1400, rewindMs: 2400, onFrame: paint })
+      : null;
+    const syncAuto = () => { if (ctl) { if (inView && !document.hidden) ctl.start(); else ctl.stop(); } };
+    if (auto) {
+      root.dataset.drive = 'auto'; // CSS shows only the active step beside the visual
+      steps[0].classList.add('is-active'); // paint() skips its first call (state is already "0")
+    }
 
     // Lazy-load when the section reaches the viewport (no look-ahead margin: the section starts just
     // below the first screen, so any margin would fetch the scene at page load); pause updates when it leaves.
@@ -190,25 +209,30 @@ const steps = home.narrative;
         for (const e of entries) {
           inView = e.isIntersecting;
           if (inView) { void load(); onScroll(); }
+          syncAuto();
         }
       },
       { rootMargin: '0px' },
     );
     io.observe(root);
 
-    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else onScroll(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else onScroll(); syncAuto(); });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('pagehide', dispose);
+    // Back/forward cache: pagehide released the scene, so bring it (and the timer) back if the page is restored on screen.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && inView) { void load(); syncAuto(); } });
 
     // Initial paint of the fallback state, whether or not WebGL ever loads.
-    paint(progress());
+    paint(auto ? 0 : progress());
 
     // Test/debug hook (no behaviour depends on it).
     (window as unknown as { __geperDna: unknown }).__geperDna = {
       get mode() { return stage.dataset.mode; },
       get disposed() { return handle ? handle.disposed : null; },
       get webgl() { return webgl; },
+      get drive() { return auto ? 'auto' : 'scroll'; },
+      get autoRunning() { return ctl ? ctl.running : false; },
       load, dispose,
     };
   }
@@ -240,7 +264,15 @@ const steps = home.narrative;
     .dna-step:not(.is-active) p,
     .dna-step:not(.is-active) p span { color: var(--color-ink-muted); }
   }
+  /* TV (timer-driven): the steps cannot be scrolled through, so only the active one is shown beside the
+     visual and it fades in as the stage changes. Not applied anywhere else. */
+  #dna-narrative[data-drive='auto'] .dna-step:not(.is-active) { display: none; }
+  #dna-narrative[data-drive='auto'] .dna-step { min-height: 0; border-top-width: 0; }
+  @media (min-width: 1024px) { #dna-narrative[data-drive='auto'] > ol { align-self: center; } }
+  #dna-narrative[data-drive='auto'] .dna-step.is-active { animation: dna-step-in 600ms ease-out both; }
+  @keyframes dna-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
+    #dna-narrative[data-drive='auto'] .dna-step.is-active { animation: none; }
     .dna-step h3,
     .dna-step p,
     .dna-step p span { transition: none; }
